@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="tl">
 <head>
+  <link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#e11d48">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Ipon Challenge 1-365 Wheel | Luna &amp; Noah (₱66,795 Each)</title>
@@ -1260,5 +1262,12 @@
     renderAll();
     resizeWheelCanvas();
   </script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+</script>
 </body>
 </html>
