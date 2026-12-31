@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ipon Challenge 1-365 Wheel | Luna &amp; Noah (₱66,795 Each)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top, #f8fafc 0%, #e2e8f0 100%);
+      min-height: 100vh;
+    }
+
+    /* Custom Scrollbar for History */
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+
+    /* Wheel Pointer Shadow */
+    .pointer-shadow {
+      filter: drop-shadow(0 4px 6px rgba(15, 23, 42, 0.35));
+    }
+
+    /* Modal Pop Animation */
+    @keyframes popIn {
+      0% { transform: scale(0.85) translateY(16px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .animate-pop-in {
+      animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Dynamic Pulse for Spin Button */
+    @keyframes softPulseRose {
+      0%, 100% { box-shadow: 0 10px 25px -5px rgba(244, 63, 94, 0.45); }
+      50% { box-shadow: 0 14px 32px -4px rgba(244, 63, 94, 0.68); }
+    }
+    @keyframes softPulseBlue {
+      0%, 100% { box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.45); }
+      50% { box-shadow: 0 14px 32px -4px rgba(37, 99, 235, 0.68); }
+    }
+    .spin-pulse-luna:not(:disabled) {
+      animation: softPulseRose 2.4s infinite;
+    }
+    .spin-pulse-noah:not(:disabled) {
+      animation: softPulseBlue 2.4s infinite;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased pb-12">
+
+  <!-- Confetti Canvas Overlay -->
+  <canvas id="confettiCanvas" class="fixed inset-0 w-full h-full pointer-events-none z-50"></canvas>
+
+  <!-- Main Container -->
+  <div class="max-w-5xl mx-auto px-4 pt-5 sm:pt-7">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+      <div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold tracking-wide uppercase mb-1.5">
+          <span>🎯</span> Independent 1–365 Ipon Challenge
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+          Luna &amp; Noah <span class="text-indigo-600">Ipon Wheel</span>
+        </h1>
+        <p class="text-sm text-slate-500 mt-0.5">
+          Tig-₱1 hanggang ₱365 bawat isa (<strong class="text-slate-700">₱66,795 each</strong> · Combined: <strong class="text-slate-700">₱133,590</strong>)
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <!-- Sound Toggle -->
+        <button id="soundToggleBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-slate-200 shadow-sm text-xs sm:text-sm font-semibold text-slate-700 hover:bg-slate-50 active:scale-95 transition">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel">Sound: ON</span>
+        </button>
+        <!-- Export Backup (JSON) -->
+        <button id="exportBackupBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-indigo-200 shadow-sm text-xs sm:text-sm font-semibold text-indigo-700 hover:bg-indigo-50 active:scale-95 transition">
+          <span>⬇</span>
+          <span>Export JSON</span>
+        </button>
+        <!-- Import Backup (JSON) -->
+        <button id="importBackupBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-emerald-200 shadow-sm text-xs sm:text-sm font-semibold text-emerald-700 hover:bg-emerald-50 active:scale-95 transition">
+          <span>⬆</span>
+          <span>Import JSON</span>
+        </button>
+        <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+        <!-- Reset Button -->
+        <button id="resetBtn" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white border border-rose-200 shadow-sm text-xs sm:text-sm font-semibold text-rose-600 hover:bg-rose-50 active:scale-95 transition">
+          <span>↺</span> Reset
+        </button>
+      </div>
+    </header>
+
+    <!-- Backup Status Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 rounded-xl bg-white/80 border border-slate-200/80 text-xs text-slate-500 mb-4">
+      <div class="flex items-center gap-2">
+        <span class="font-semibold text-slate-700">💾 Backup Status:</span>
+        <span id="lastBackupLabel">Wala pang JSON backup</span>
+      </div>
+      <span class="text-[11px] text-slate-400">Safe transfer across devices &amp; after cache clear</span>
+    </div>
+
+    <!-- Player Switcher Tabs -->
+    <div class="bg-white p-1.5 rounded-2xl shadow-sm border border-slate-200/80 mb-5 flex gap-1.5 max-w-md mx-auto sm:mx-0">
+      <button id="tabLunaBtn" type="button"
+        class="flex-1 py-2.5 px-4 rounded-xl font-extrabold text-sm transition flex items-center justify-center gap-2 bg-rose-500 text-white shadow-sm">
+        <span>💖</span> Luna's Wheel
+        <span id="tabLunaCount" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/25">365 left</span>
+      </button>
+      <button id="tabNoahBtn" type="button"
+        class="flex-1 py-2.5 px-4 rounded-xl font-extrabold text-sm transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-50">
+        <span>💙</span> Noah's Wheel
+        <span id="tabNoahCount" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">365 left</span>
+      </button>
+    </div>
+
+    <!-- Overview / Summary Cards -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4 mb-6">
+      <!-- Luna Card -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-rose-200/90 relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-1.5 h-full bg-rose-500"></div>
+        <div class="pl-1.5">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold text-rose-600 uppercase tracking-wide">💖 Luna</span>
+            <span id="lunaBoxesEl" class="text-xs px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 font-bold">0 / 365</span>
+          </div>
+          <div class="flex items-baseline justify-between">
+            <div id="lunaSavedEl" class="text-2xl font-extrabold text-slate-900">₱0</div>
+            <div class="text-xs font-semibold text-slate-400">/ ₱66,795</div>
+          </div>
+          <div class="w-full h-2.5 bg-rose-100 rounded-full overflow-hidden mt-2.5">
+            <div id="lunaProgressBar" class="h-full bg-rose-500 transition-all duration-500 rounded-full" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between items-center mt-1.5 text-[11px] font-semibold">
+            <span id="lunaPercentEl" class="text-rose-600">0.0%</span>
+            <span id="lunaRemainingEl" class="text-slate-400">Kulang: ₱66,795</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Noah Card -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-blue-200/90 relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-1.5 h-full bg-blue-600"></div>
+        <div class="pl-1.5">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold text-blue-600 uppercase tracking-wide">💙 Noah</span>
+            <span id="noahBoxesEl" class="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 font-bold">0 / 365</span>
+          </div>
+          <div class="flex items-baseline justify-between">
+            <div id="noahSavedEl" class="text-2xl font-extrabold text-slate-900">₱0</div>
+            <div class="text-xs font-semibold text-slate-400">/ ₱66,795</div>
+          </div>
+          <div class="w-full h-2.5 bg-blue-100 rounded-full overflow-hidden mt-2.5">
+            <div id="noahProgressBar" class="h-full bg-blue-600 transition-all duration-500 rounded-full" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between items-center mt-1.5 text-[11px] font-semibold">
+            <span id="noahPercentEl" class="text-blue-600">0.0%</span>
+            <span id="noahRemainingEl" class="text-slate-400">Kulang: ₱66,795</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Combined Goal Card -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200/90 relative overflow-hidden">
+        <div class="absolute top-0 left-0 w-1.5 h-full bg-emerald-500"></div>
+        <div class="pl-1.5">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold text-emerald-700 uppercase tracking-wide">💰 Combined Goal</span>
+            <span id="totalBoxesEl" class="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-bold">0 / 730</span>
+          </div>
+          <div class="flex items-baseline justify-between">
+            <div id="totalSavedEl" class="text-2xl font-extrabold text-emerald-600">₱0</div>
+            <div class="text-xs font-semibold text-slate-400">/ ₱133,590</div>
+          </div>
+          <div class="w-full h-2.5 bg-emerald-100 rounded-full overflow-hidden mt-2.5 flex">
+            <div id="combinedLunaBar" class="h-full bg-rose-500 transition-all duration-500" style="width: 0%"></div>
+            <div id="combinedNoahBar" class="h-full bg-blue-600 transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between items-center mt-1.5 text-[11px] font-semibold">
+            <span id="combinedPercentEl" class="text-emerald-600">0.0%</span>
+            <span id="totalRemainingEl" class="text-slate-400">Kulang: ₱133,590</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Grid: Wheel (Left) + History (Right) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Wheel Card -->
+      <div id="wheelCard" class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 border-rose-200 flex flex-col items-center transition-colors duration-300">
+
+        <!-- Active Player Banner -->
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2">
+            <span id="activePlayerBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-extrabold uppercase tracking-wide">
+              💖 Luna's Turn
+            </span>
+            <span class="text-xs text-slate-400 font-medium">Independent 1–365 Pool</span>
+          </div>
+          <span id="poolCountBadge" class="text-xs font-bold text-rose-700 bg-rose-50 px-2.5 py-1 rounded-full">365 numbers left</span>
+        </div>
+
+        <!-- Budget Range Filter -->
+        <div class="w-full mb-5">
+          <span class="block text-xs font-bold text-slate-500 uppercase tracking-wide mb-2">Pumili ng Budget Range</span>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="filterButtons">
+            <button data-range="all" type="button" class="filter-btn active px-3 py-2 rounded-xl text-xs font-bold border transition">
+              All Remaining
+            </button>
+            <button data-range="easy" type="button" class="filter-btn px-3 py-2 rounded-xl text-xs font-bold border transition">
+              Easy (₱1–100)
+            </button>
+            <button data-range="medium" type="button" class="filter-btn px-3 py-2 rounded-xl text-xs font-bold border transition">
+              Med (₱101–250)
+            </button>
+            <button data-range="big" type="button" class="filter-btn px-3 py-2 rounded-xl text-xs font-bold border transition">
+              Big (₱251–365)
+            </button>
+          </div>
+        </div>
+
+        <!-- Wheel Canvas Wrapper -->
+        <div class="relative w-full max-w-[380px] aspect-square flex items-center justify-center my-2 select-none">
+          <!-- Top Pointer Arrow -->
+          <div class="absolute -top-3 left-1/2 -translate-x-1/2 z-20 pointer-shadow">
+            <svg width="38" height="44" viewBox="0 0 38 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M19 44L2.5 11C0.9 7.8 3.2 4 6.8 4H31.2C34.8 4 37.1 7.8 35.5 11L19 44Z" fill="#0f172a" stroke="#ffffff" stroke-width="3"/>
+              <circle cx="19" cy="13" r="4" fill="#facc15"/>
+            </svg>
+          </div>
+
+          <!-- Outer Ring -->
+          <div class="w-full h-full rounded-full p-2.5 bg-slate-900 shadow-2xl relative flex items-center justify-center">
+            <canvas id="wheelCanvas" class="w-full h-full rounded-full block"></canvas>
+
+            <!-- Center Hub Button -->
+            <button id="centerSpinBtn" type="button"
+              class="absolute w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white border-[5px] border-slate-900 shadow-xl flex flex-col items-center justify-center hover:scale-105 active:scale-95 transition z-10 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+              <span id="centerSpinLabel" class="text-xs sm:text-sm font-extrabold text-rose-600 tracking-wider leading-none">SPIN</span>
+              <span id="centerPlayerLabel" class="text-[10px] font-bold text-slate-400 mt-0.5 uppercase">LUNA</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Primary Spin Button Below Wheel -->
+        <button id="spinBtn" type="button"
+          class="spin-pulse-luna mt-6 w-full max-w-[340px] py-4 px-6 rounded-2xl bg-rose-500 hover:bg-rose-600 active:scale-[0.98] text-white font-extrabold text-lg tracking-wide shadow-lg transition flex items-center justify-center gap-2 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed disabled:shadow-none">
+          <span>🎲</span>
+          <span id="spinBtnText">SPIN FOR LUNA!</span>
+        </button>
+
+        <p id="wheelHelperText" class="text-xs text-slate-400 mt-3 text-center">
+          Kapag na-save ang numero, sa pool lang ni <strong class="text-slate-600">Luna</strong> ito mawawala. Kumpleto pa rin ang kay Noah!
+        </p>
+      </div>
+
+      <!-- History / Saved Numbers Panel -->
+      <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">History ng Naipon</h2>
+            <p class="text-xs text-slate-400">I-click ang Undo para ibalik sa wheel</p>
+          </div>
+          <!-- History Filter Tabs -->
+          <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
+            <button data-hfilter="all" type="button" class="hfilter-btn px-2.5 py-1 rounded-lg bg-white text-slate-800 shadow-sm transition">All</button>
+            <button data-hfilter="luna" type="button" class="hfilter-btn px-2.5 py-1 rounded-lg text-slate-500 hover:text-rose-600 transition">Luna</button>
+            <button data-hfilter="noah" type="button" class="hfilter-btn px-2.5 py-1 rounded-lg text-slate-500 hover:text-blue-600 transition">Noah</button>
+          </div>
+        </div>
+
+        <!-- History List -->
+        <div id="historyList" class="custom-scrollbar flex-1 max-h-[450px] overflow-y-auto space-y-2 pr-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Result Modal (After Spinning) -->
+  <div id="resultModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+    <div class="animate-pop-in bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center">
+      <div id="modalBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-rose-50 text-rose-700 text-xs font-bold uppercase tracking-wide mb-3">
+        <span>🎉</span> Nakuha ni Luna!
+      </div>
+      <div class="text-5xl sm:text-6xl font-extrabold text-slate-900 tracking-tight my-2" id="modalAmount">₱0</div>
+      <p id="modalDesc" class="text-sm text-slate-500 mb-6">I-save na ba ito sa ₱66,795 ipon challenge ni Luna?</p>
+
+      <div class="space-y-2.5">
+        <button id="saveActivePlayerBtn" type="button"
+          class="w-full py-3.5 px-4 rounded-2xl bg-rose-500 hover:bg-rose-600 active:scale-[0.98] text-white font-bold text-sm sm:text-base shadow-md transition flex items-center justify-center gap-2">
+          <span>✓</span> Save for Luna
+        </button>
+
+        <button id="spinAgainBtn" type="button"
+          class="w-full py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 font-bold text-sm transition">
+          Spin Again (Skip)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+    <div class="animate-pop-in bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-3 text-2xl">⚠️</div>
+      <h3 class="text-lg font-extrabold text-slate-900 mb-1">I-reset ang Data?</h3>
+      <p class="text-sm text-slate-500 mb-5">
+        Piliin kung kanino mo gustong i-reset ang 1–365 pool:
+      </p>
+      <div class="space-y-2">
+        <button id="resetActiveOnlyBtn" type="button"
+          class="w-full py-3 px-4 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm transition">
+          I-reset lang si Luna
+        </button>
+        <button id="confirmResetAllBtn" type="button"
+          class="w-full py-3 px-4 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow-md shadow-rose-200 transition">
+          I-reset Pareho (Luna &amp; Noah)
+        </button>
+        <button id="cancelResetBtn" type="button"
+          class="w-full py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Confirmation Modal -->
+  <div id="importConfirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4">
+    <div class="animate-pop-in bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3 text-2xl">📥</div>
+      <h3 class="text-lg font-extrabold text-slate-900 mb-1">I-overwrite ang Progress?</h3>
+      <p id="importSummaryText" class="text-sm text-slate-500 mb-5">
+        Papalitan nito ang kasalukuyang data nina Luna at Noah.
+      </p>
+      <div class="space-y-2">
+        <button id="confirmImportBtn" type="button"
+          class="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-md shadow-emerald-200 transition">
+          Oo, I-restore Backup
+        </button>
+        <button id="cancelImportBtn" type="button"
+          class="w-full py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div class="bg-slate-900 text-white px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold shadow-xl flex items-center gap-2">
+      <span id="toastText">Saved!</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTS & STATE
+    // =========================================================================
+    const STORAGE_KEY = 'ipon_challenge_365_independent_v2';
+    const BACKUP_META_KEY = 'ipon_challenge_365_backup_meta_v1';
+    const GOAL_PER_PERSON = (365 * 366) / 2; // ₱66,795
+    const COMBINED_GOAL = GOAL_PER_PERSON * 2; // ₱133,590
+
+    const LUNA_COLORS = ['#f43f5e', '#ec4899', '#fb7185', '#e11d48', '#f97316', '#d946ef', '#fda4af', '#be185d'];
+    const NOAH_COLORS = ['#2563eb', '#0284c7', '#3b82f6', '#06b6d4', '#4f46e5', '#0ea5e9', '#60a5fa', '#1d4ed8'];
+
+    // Independent entries per player: { luna: [{amount, date, ts}], noah: [{amount, date, ts}] }
+    let state = {
+      luna: [],
+      noah: []
+    };
+
+    let lastBackupAt = null; // ISO timestamp string
+    let pendingImportPayload = null;
+
+    let activePlayer = 'luna';  // 'luna' | 'noah'
+    let currentRange = 'all';   // 'all' | 'easy' | 'medium' | 'big'
+    let historyFilter = 'all';  // 'all' | 'luna' | 'noah'
+    let soundEnabled = true;
+
+    // Wheel animation state
+    let currentRotation = 0;
+    let isSpinning = false;
+    let pickedAmount = null;
+    let audioCtx = null;
+
+    // DOM Elements
+    const wheelCanvas = document.getElementById('wheelCanvas');
+    const wheelCtx = wheelCanvas.getContext('2d');
+    const confettiCanvas = document.getElementById('confettiCanvas');
+    const confettiCtx = confettiCanvas.getContext('2d');
+
+    const spinBtn = document.getElementById('spinBtn');
+    const centerSpinBtn = document.getElementById('centerSpinBtn');
+    const spinBtnText = document.getElementById('spinBtnText');
+    const poolCountBadge = document.getElementById('poolCountBadge');
+    const wheelHelperText = document.getElementById('wheelHelperText');
+    const resultModal = document.getElementById('resultModal');
+    const resetModal = document.getElementById('resetModal');
+    const historyList = document.getElementById('historyList');
+
+    // =========================================================================
+    // STORAGE (PERSISTENCE)
+    // =========================================================================
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.luna) && Array.isArray(parsed.noah)) {
+            state = parsed;
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load saved state:', err);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('Could not save state:', err);
+      }
+    }
+
+    function loadBackupMeta() {
+      try {
+        const raw = localStorage.getItem(BACKUP_META_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed.lastBackupAt === 'string') {
+            lastBackupAt = parsed.lastBackupAt;
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load backup metadata:', err);
+      }
+    }
+
+    function saveBackupMeta(isoString) {
+      lastBackupAt = isoString;
+      try {
+        localStorage.setItem(BACKUP_META_KEY, JSON.stringify({ lastBackupAt: isoString }));
+      } catch (err) {
+        console.warn('Could not save backup metadata:', err);
+      }
+      renderBackupStatus();
+    }
+
+    function formatBackupTimestamp(isoString) {
+      if (!isoString) return 'Wala pang JSON backup';
+      const dt = new Date(isoString);
+      if (Number.isNaN(dt.getTime())) return 'Wala pang JSON backup';
+      return dt.toLocaleString('en-PH', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    }
+
+    function renderBackupStatus() {
+      const label = document.getElementById('lastBackupLabel');
+      if (!label) return;
+      label.textContent = lastBackupAt
+        ? `Last backup: ${formatBackupTimestamp(lastBackupAt)}`
+        : 'Wala pang JSON backup';
+    }
+
+    // =========================================================================
+    // JSON BACKUP: VALIDATION, SANITIZATION, EXPORT & IMPORT
+    // =========================================================================
+    function sanitizePlayerEntries(rawEntries) {
+      if (!Array.isArray(rawEntries)) return [];
+      const seen = new Set();
+      const cleaned = [];
+
+      for (const item of rawEntries) {
+        if (item === null || typeof item !== 'object') continue;
+        const rawAmount = Number(item.amount);
+        if (!Number.isFinite(rawAmount)) continue;
+
+        // Clamp strictly into 1..365 integer range and deduplicate
+        const amount = Math.min(365, Math.max(1, Math.round(rawAmount)));
+        if (seen.has(amount)) continue;
+        seen.add(amount);
+
+        const ts = Number.isFinite(Number(item.ts)) ? Number(item.ts) : Date.now();
+        const date = typeof item.date === 'string' && item.date.trim()
+          ? item.date.trim().slice(0, 24)
+          : new Date(ts).toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
+
+        cleaned.push({ amount, date, ts });
+      }
+
+      cleaned.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      return cleaned;
+    }
+
+    function validateAndParseBackup(rawText) {
+      let parsed;
+      try {
+        parsed = JSON.parse(rawText);
+      } catch (err) {
+        return { ok: false, error: 'Hindi valid na JSON file.' };
+      }
+
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        return { ok: false, error: 'Maling format: kailangan ay JSON object.' };
+      }
+
+      // Support both { data: { luna, noah } } and direct { luna, noah }
+      const container = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+      if (!Array.isArray(container.luna) || !Array.isArray(container.noah)) {
+        return { ok: false, error: 'Kulang ang "luna" o "noah" list sa backup.' };
+      }
+
+      const luna = sanitizePlayerEntries(container.luna);
+      const noah = sanitizePlayerEntries(container.noah);
+
+      return {
+        ok: true,
+        payload: {
+          luna,
+          noah,
+          exportedAt: typeof parsed.exportedAt === 'string' ? parsed.exportedAt : new Date().toISOString()
+        }
+      };
+    }
+
+    function exportBackupJson() {
+      try {
+        const nowIso = new Date().toISOString();
+        const payload = {
+          app: 'IPON2027_SPIN_WHEEL_LUNA_NOAH',
+          version: 1,
+          exportedAt: nowIso,
+          goalPerPerson: GOAL_PER_PERSON,
+          data: {
+            luna: state.luna,
+            noah: state.noah
+          }
+        };
+
+        const jsonStr = JSON.stringify(payload, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const stamp = nowIso.slice(0, 10);
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `ipon2027-luna-noah-backup-${stamp}.json`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        saveBackupMeta(nowIso);
+        showToast('Na-export na ang JSON backup! 💾');
+      } catch (err) {
+        console.error('Export failed:', err);
+        showToast('Hindi na-export ang JSON backup.');
+      }
+    }
+
+    function openImportConfirmModal(payload) {
+      pendingImportPayload = payload;
+      const lunaSum = payload.luna.reduce((s, e) => s + e.amount, 0);
+      const noahSum = payload.noah.reduce((s, e) => s + e.amount, 0);
+      document.getElementById('importSummaryText').textContent =
+        `Luna: ${payload.luna.length} boxes (${formatPeso(lunaSum)}) · Noah: ${payload.noah.length} boxes (${formatPeso(noahSum)}). Papalitan nito ang kasalukuyang data.`;
+
+      const modal = document.getElementById('importConfirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeImportConfirmModal() {
+      pendingImportPayload = null;
+      const modal = document.getElementById('importConfirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // =========================================================================
+    // INDEPENDENT AVAILABLE NUMBERS POOL
+    // =========================================================================
+    function getAvailablePool(player = activePlayer) {
+      const savedSet = new Set(state[player].map(e => e.amount));
+      const pool = [];
+      let min = 1, max = 365;
+
+      if (player === activePlayer) {
+        if (currentRange === 'easy') { min = 1; max = 100; }
+        else if (currentRange === 'medium') { min = 101; max = 250; }
+        else if (currentRange === 'big') { min = 251; max = 365; }
+      }
+
+      for (let i = min; i <= max; i++) {
+        if (!savedSet.has(i)) pool.push(i);
+      }
+      return pool;
+    }
+
+    function getTotalRemainingCount(player) {
+      return 365 - state[player].length;
+    }
+
+    // =========================================================================
+    // SOUND EFFECTS (Web Audio API)
+    // =========================================================================
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) audioCtx = new AudioCtx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTickSound() {
+      if (!soundEnabled || !audioCtx) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(620 + Math.random() * 140, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.04);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.045);
+      } catch (e) {}
+    }
+
+    function playWinSound() {
+      if (!soundEnabled || !audioCtx) return;
+      try {
+        const notes = [523.25, 659.25, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          const start = audioCtx.currentTime + idx * 0.09;
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.09, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(start);
+          osc.stop(start + 0.38);
+        });
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // CANVAS WHEEL RENDERING
+    // =========================================================================
+    function resizeWheelCanvas() {
+      const rect = wheelCanvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const size = Math.max(200, Math.floor(rect.width * dpr));
+      wheelCanvas.width = size;
+      wheelCanvas.height = size;
+      drawWheel();
+    }
+
+    function drawWheel() {
+      const pool = getAvailablePool(activePlayer);
+      const colors = activePlayer === 'luna' ? LUNA_COLORS : NOAH_COLORS;
+      const w = wheelCanvas.width;
+      const h = wheelCanvas.height;
+      const cx = w / 2;
+      const cy = h / 2;
+      const radius = Math.min(cx, cy);
+
+      wheelCtx.clearRect(0, 0, w, h);
+
+      if (pool.length === 0) {
+        wheelCtx.beginPath();
+        wheelCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+        wheelCtx.fillStyle = '#e2e8f0';
+        wheelCtx.fill();
+        wheelCtx.fillStyle = '#64748b';
+        wheelCtx.font = `bold ${Math.round(radius * 0.11)}px "Plus Jakarta Sans", sans-serif`;
+        wheelCtx.textAlign = 'center';
+        wheelCtx.textBaseline = 'middle';
+        wheelCtx.fillText('Tapos na lahat!', cx, cy - radius * 0.38);
+        return;
+      }
+
+      const sliceAngle = (Math.PI * 2) / pool.length;
+      const showLabels = pool.length <= 60;
+      const showSparseLabels = pool.length > 60 && pool.length <= 180;
+
+      wheelCtx.save();
+      wheelCtx.translate(cx, cy);
+      wheelCtx.rotate(currentRotation);
+
+      for (let i = 0; i < pool.length; i++) {
+        const startAngle = i * sliceAngle - Math.PI / 2;
+        const endAngle = startAngle + sliceAngle;
+
+        wheelCtx.beginPath();
+        wheelCtx.moveTo(0, 0);
+        wheelCtx.arc(0, 0, radius, startAngle, endAngle);
+        wheelCtx.closePath();
+
+        wheelCtx.fillStyle = colors[i % colors.length];
+        wheelCtx.fill();
+
+        if (pool.length <= 150) {
+          wheelCtx.lineWidth = pool.length <= 50 ? 2 : 0.75;
+          wheelCtx.strokeStyle = 'rgba(255,255,255,0.45)';
+          wheelCtx.stroke();
+        }
+
+        if (showLabels || (showSparseLabels && i % 4 === 0)) {
+          wheelCtx.save();
+          wheelCtx.rotate(startAngle + sliceAngle / 2);
+          wheelCtx.textAlign = 'right';
+          wheelCtx.textBaseline = 'middle';
+          wheelCtx.fillStyle = '#ffffff';
+          const fontSize = showLabels
+            ? Math.max(10, Math.round(radius * (pool.length <= 20 ? 0.11 : pool.length <= 40 ? 0.08 : 0.055)))
+            : Math.max(8, Math.round(radius * 0.045));
+          wheelCtx.font = `700 ${fontSize}px "Plus Jakarta Sans", sans-serif`;
+          wheelCtx.fillText(`₱${pool[i]}`, radius * 0.91, 0);
+          wheelCtx.restore();
+        }
+      }
+
+      wheelCtx.beginPath();
+      wheelCtx.arc(0, 0, radius * 0.985, 0, Math.PI * 2);
+      wheelCtx.lineWidth = radius * 0.03;
+      wheelCtx.strokeStyle = 'rgba(255,255,255,0.22)';
+      wheelCtx.stroke();
+
+      wheelCtx.restore();
+    }
+
+    // =========================================================================
+    // SPIN ANIMATION
+    // =========================================================================
+    function spinWheel() {
+      if (isSpinning) return;
+      const pool = getAvailablePool(activePlayer);
+      if (pool.length === 0) {
+        showToast('🎉 Tapos na lahat ng numero sa range na ito!');
+        return;
+      }
+
+      ensureAudioContext();
+      isSpinning = true;
+      updateThemeAndControls();
+
+      const winIndex = Math.floor(Math.random() * pool.length);
+      pickedAmount = pool[winIndex];
+
+      const sliceAngle = (Math.PI * 2) / pool.length;
+      const targetSliceCenter = winIndex * sliceAngle + sliceAngle / 2;
+      const desiredMod = (2 * Math.PI - targetSliceCenter) % (2 * Math.PI);
+      const currentMod = ((currentRotation % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      let delta = desiredMod - currentMod;
+      if (delta <= 0) delta += Math.PI * 2;
+
+      const extraSpins = (6 + Math.floor(Math.random() * 3)) * Math.PI * 2;
+      const startRotation = currentRotation;
+      const targetRotation = startRotation + extraSpins + delta;
+
+      const duration = 4500;
+      const startTime = performance.now();
+      let lastTickIndex = -1;
+
+      function easeOutQuint(t) {
+        return 1 - Math.pow(1 - t, 5);
+      }
+
+      function frame(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = easeOutQuint(progress);
+
+        currentRotation = startRotation + (targetRotation - startRotation) * eased;
+        drawWheel();
+
+        const virtualTicks = Math.floor((currentRotation / (Math.PI * 2)) * Math.min(pool.length, 36));
+        if (virtualTicks !== lastTickIndex) {
+          lastTickIndex = virtualTicks;
+          playTickSound();
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(frame);
+        } else {
+          isSpinning = false;
+          updateThemeAndControls();
+          playWinSound();
+          launchConfetti();
+          openResultModal(pickedAmount);
+        }
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    // =========================================================================
+    // CONFETTI CELEBRATION
+    // =========================================================================
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function launchConfetti() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      confettiCanvas.width = w;
+      confettiCanvas.height = h;
+
+      const colors = activePlayer === 'luna'
+        ? ['#f43f5e', '#ec4899', '#fb7185', '#f59e0b', '#a855f7']
+        : ['#2563eb', '#06b6d4', '#3b82f6', '#10b981', '#6366f1'];
+
+      confettiParticles = Array.from({ length: 110 }, () => ({
+        x: w / 2 + (Math.random() - 0.5) * 140,
+        y: h * 0.38,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -Math.random() * 14 - 4,
+        size: 6 + Math.random() * 6,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        rotation: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.25,
+        life: 1
+      }));
+
+      if (confettiAnimId) cancelAnimationFrame(confettiAnimId);
+
+      function update() {
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        let alive = 0;
+
+        confettiParticles.forEach(p => {
+          if (p.life <= 0) return;
+          alive++;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.38;
+          p.vx *= 0.99;
+          p.rotation += p.vRot;
+          p.life -= 0.011;
+
+          confettiCtx.save();
+          confettiCtx.translate(p.x, p.y);
+          confettiCtx.rotate(p.rotation);
+          confettiCtx.globalAlpha = Math.max(0, p.life);
+          confettiCtx.fillStyle = p.color;
+          confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          confettiCtx.restore();
+        });
+
+        if (alive > 0) {
+          confettiAnimId = requestAnimationFrame(update);
+        } else {
+          confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+        }
+      }
+
+      update();
+    }
+
+    // =========================================================================
+    // MODALS & ACTIONS
+    // =========================================================================
+    function openResultModal(amount) {
+      const isLuna = activePlayer === 'luna';
+      const name = isLuna ? 'Luna' : 'Noah';
+      const badge = document.getElementById('modalBadge');
+      const saveBtn = document.getElementById('saveActivePlayerBtn');
+
+      badge.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide mb-3 ${isLuna ? 'bg-rose-50 text-rose-700' : 'bg-blue-50 text-blue-700'}`;
+      badge.innerHTML = `<span>🎉</span> Nakuha ni ${name}!`;
+      document.getElementById('modalAmount').textContent = `₱${amount.toLocaleString()}`;
+      document.getElementById('modalDesc').textContent = `I-save na ba ito sa ₱66,795 ipon challenge ni ${name}?`;
+
+      saveBtn.className = `w-full py-3.5 px-4 rounded-2xl text-white font-bold text-sm sm:text-base shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2 ${isLuna ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-200' : 'bg-blue-600 hover:bg-blue-700 shadow-blue-200'}`;
+      saveBtn.innerHTML = `<span>✓</span> Save for ${name}`;
+
+      resultModal.classList.remove('hidden');
+      resultModal.classList.add('flex');
+    }
+
+    function closeResultModal() {
+      resultModal.classList.add('hidden');
+      resultModal.classList.remove('flex');
+    }
+
+    function savePickedAmount() {
+      if (pickedAmount === null) return;
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
+
+      state[activePlayer].unshift({
+        amount: pickedAmount,
+        date: dateStr,
+        ts: now.getTime()
+      });
+      saveState();
+
+      const label = activePlayer === 'luna' ? 'Luna 💖' : 'Noah 💙';
+      showToast(`Na-save ang ₱${pickedAmount} para kay ${label}!`);
+      pickedAmount = null;
+      closeResultModal();
+      renderAll();
+    }
+
+    function undoEntry(owner, amount) {
+      const idx = state[owner].findIndex(e => e.amount === amount);
+      if (idx !== -1) {
+        state[owner].splice(idx, 1);
+        saveState();
+        const name = owner === 'luna' ? 'Luna' : 'Noah';
+        showToast(`Ibinalik ang ₱${amount} sa wheel ni ${name}!`);
+        renderAll();
+      }
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastText').textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2400);
+    }
+
+    // =========================================================================
+    // UI RENDERING
+    // =========================================================================
+    function formatPeso(num) {
+      return `₱${num.toLocaleString('en-PH')}`;
+    }
+
+    function updateThemeAndControls() {
+      const isLuna = activePlayer === 'luna';
+      const name = isLuna ? 'Luna' : 'Noah';
+      const otherName = isLuna ? 'Noah' : 'Luna';
+      const pool = getAvailablePool(activePlayer);
+
+      // Tabs
+      const tabLunaBtn = document.getElementById('tabLunaBtn');
+      const tabNoahBtn = document.getElementById('tabNoahBtn');
+      const tabLunaCount = document.getElementById('tabLunaCount');
+      const tabNoahCount = document.getElementById('tabNoahCount');
+
+      tabLunaCount.textContent = `${getTotalRemainingCount('luna')} left`;
+      tabNoahCount.textContent = `${getTotalRemainingCount('noah')} left`;
+
+      if (isLuna) {
+        tabLunaBtn.className = 'flex-1 py-2.5 px-4 rounded-xl font-extrabold text-sm transition flex items-center justify-center gap-2 bg-rose-500 text-white shadow-sm';
+        tabLunaCount.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/25 text-white';
+        tabNoahBtn.className = 'flex-1 py-2.5 px-4 rounded-xl font-extrabold text-sm transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-50';
+        tabNoahCount.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
+      } else {
+        tabNoahBtn.className = 'flex-1 py-2.5 px-4 rounded-xl font-extrabold text-sm transition flex items-center justify-center gap-2 bg-blue-600 text-white shadow-sm';
+        tabNoahCount.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/25 text-white';
+        tabLunaBtn.className = 'flex-1 py-2.5 px-4 rounded-xl font-extrabold text-sm transition flex items-center justify-center gap-2 text-slate-600 hover:bg-slate-50';
+        tabLunaCount.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
+      }
+
+      // Wheel Card Border & Badge
+      const wheelCard = document.getElementById('wheelCard');
+      wheelCard.className = `lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 shadow-sm border-2 flex flex-col items-center transition-colors duration-300 ${isLuna ? 'border-rose-200' : 'border-blue-200'}`;
+
+      const badge = document.getElementById('activePlayerBadge');
+      badge.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wide ${isLuna ? 'bg-rose-100 text-rose-700' : 'bg-blue-100 text-blue-700'}`;
+      badge.innerHTML = `${isLuna ? '💖' : '💙'} ${name}'s Turn`;
+
+      poolCountBadge.className = `text-xs font-bold px-2.5 py-1 rounded-full ${isLuna ? 'text-rose-700 bg-rose-50' : 'text-blue-700 bg-blue-50'}`;
+      poolCountBadge.textContent = `${pool.length} ${pool.length === 1 ? 'number' : 'numbers'} left`;
+
+      // Range filter buttons theme
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const active = btn.dataset.range === currentRange;
+        if (active) {
+          btn.className = `filter-btn active px-3 py-2 rounded-xl text-xs font-bold border transition text-white shadow-sm ${isLuna ? 'bg-rose-500 border-rose-500' : 'bg-blue-600 border-blue-600'}`;
+        } else {
+          btn.className = 'filter-btn px-3 py-2 rounded-xl text-xs font-bold border transition bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
+        }
+      });
+
+      // Center Hub
+      document.getElementById('centerSpinLabel').className = `text-xs sm:text-sm font-extrabold tracking-wider leading-none ${isLuna ? 'text-rose-600' : 'text-blue-600'}`;
+      document.getElementById('centerPlayerLabel').textContent = name.toUpperCase();
+
+      // Main Spin Button
+      const disabled = isSpinning || pool.length === 0;
+      spinBtn.disabled = disabled;
+      centerSpinBtn.disabled = disabled;
+
+      spinBtn.className = `${isLuna ? 'spin-pulse-luna bg-rose-500 hover:bg-rose-600' : 'spin-pulse-noah bg-blue-600 hover:bg-blue-700'} mt-6 w-full max-w-[340px] py-4 px-6 rounded-2xl active:scale-[0.98] text-white font-extrabold text-lg tracking-wide shadow-lg transition flex items-center justify-center gap-2 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed disabled:shadow-none`;
+
+      if (isSpinning) {
+        spinBtnText.textContent = 'UMIIKOT...';
+      } else if (pool.length === 0) {
+        spinBtnText.textContent = 'UBOS NA ANG RANGE';
+      } else {
+        spinBtnText.textContent = `SPIN FOR ${name.toUpperCase()}!`;
+      }
+
+      wheelHelperText.innerHTML = pool.length === 0
+        ? `Tapos na lahat ng numero sa range na ito para kay <strong>${name}</strong>!`
+        : `Kapag na-save ang numero, sa pool lang ni <strong class="text-slate-600">${name}</strong> ito mawawala. Hiwalay ang kay ${otherName}!`;
+
+      // Reset modal button label
+      document.getElementById('resetActiveOnlyBtn').textContent = `I-reset lang si ${name}`;
+    }
+
+    function renderStats() {
+      const lunaTotal = state.luna.reduce((s, e) => s + e.amount, 0);
+      const noahTotal = state.noah.reduce((s, e) => s + e.amount, 0);
+      const combinedTotal = lunaTotal + noahTotal;
+
+      const lunaPct = (lunaTotal / GOAL_PER_PERSON) * 100;
+      const noahPct = (noahTotal / GOAL_PER_PERSON) * 100;
+      const combinedPct = (combinedTotal / COMBINED_GOAL) * 100;
+
+      // Luna
+      document.getElementById('lunaBoxesEl').textContent = `${state.luna.length} / 365`;
+      document.getElementById('lunaSavedEl').textContent = formatPeso(lunaTotal);
+      document.getElementById('lunaProgressBar').style.width = `${lunaPct}%`;
+      document.getElementById('lunaPercentEl').textContent = `${lunaPct.toFixed(1)}%`;
+      document.getElementById('lunaRemainingEl').textContent = `Kulang: ${formatPeso(Math.max(0, GOAL_PER_PERSON - lunaTotal))}`;
+
+      // Noah
+      document.getElementById('noahBoxesEl').textContent = `${state.noah.length} / 365`;
+      document.getElementById('noahSavedEl').textContent = formatPeso(noahTotal);
+      document.getElementById('noahProgressBar').style.width = `${noahPct}%`;
+      document.getElementById('noahPercentEl').textContent = `${noahPct.toFixed(1)}%`;
+      document.getElementById('noahRemainingEl').textContent = `Kulang: ${formatPeso(Math.max(0, GOAL_PER_PERSON - noahTotal))}`;
+
+      // Combined
+      document.getElementById('totalBoxesEl').textContent = `${state.luna.length + state.noah.length} / 730`;
+      document.getElementById('totalSavedEl').textContent = formatPeso(combinedTotal);
+      document.getElementById('combinedLunaBar').style.width = `${(lunaTotal / COMBINED_GOAL) * 100}%`;
+      document.getElementById('combinedNoahBar').style.width = `${(noahTotal / COMBINED_GOAL) * 100}%`;
+      document.getElementById('combinedPercentEl').textContent = `${combinedPct.toFixed(1)}%`;
+      document.getElementById('totalRemainingEl').textContent = `Kulang: ${formatPeso(Math.max(0, COMBINED_GOAL - combinedTotal))}`;
+    }
+
+    function renderHistory() {
+      let combined = [];
+      if (historyFilter === 'all' || historyFilter === 'luna') {
+        combined.push(...state.luna.map(e => ({ ...e, owner: 'luna' })));
+      }
+      if (historyFilter === 'all' || historyFilter === 'noah') {
+        combined.push(...state.noah.map(e => ({ ...e, owner: 'noah' })));
+      }
+      combined.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+
+      if (combined.length === 0) {
+        historyList.innerHTML = `
+          <div class="text-center py-12 px-4 text-slate-400">
+            <div class="text-3xl mb-2">🐷</div>
+            <p class="text-sm font-semibold text-slate-500">Wala pang naipon dito</p>
+            <p class="text-xs mt-1">I-spin na ang wheel para makuha ang una ninyong hulog!</p>
+          </div>
+        `;
+        return;
+      }
+
+      historyList.innerHTML = combined.map(entry => {
+        const isLuna = entry.owner === 'luna';
+        const badgeClass = isLuna
+          ? 'bg-rose-50 text-rose-600 border-rose-200'
+          : 'bg-blue-50 text-blue-600 border-blue-200';
+        const ownerName = isLuna ? 'Luna' : 'Noah';
+        return `
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-100 hover:bg-slate-100/80 transition">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-11 rounded-xl bg-white border border-slate-200 shadow-sm flex items-center justify-center font-extrabold text-slate-900 text-sm">
+                ₱${entry.amount}
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-bold px-2 py-0.5 rounded-full border ${badgeClass}">${ownerName}</span>
+                  <span class="text-[11px] text-slate-400">${entry.date}</span>
+                </div>
+                <p class="text-xs font-medium text-slate-500 mt-0.5">Saved ✓</p>
+              </div>
+            </div>
+            <button onclick="undoEntry('${entry.owner}', ${entry.amount})" type="button" title="Ibalik sa wheel ni ${ownerName}"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition">
+              Undo
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderStats();
+      renderHistory();
+      renderBackupStatus();
+      updateThemeAndControls();
+      drawWheel();
+    }
+
+    // =========================================================================
+    // EVENT LISTENERS
+    // =========================================================================
+    document.getElementById('tabLunaBtn').addEventListener('click', () => {
+      if (isSpinning || activePlayer === 'luna') return;
+      activePlayer = 'luna';
+      currentRotation = 0;
+      renderAll();
+    });
+
+    document.getElementById('tabNoahBtn').addEventListener('click', () => {
+      if (isSpinning || activePlayer === 'noah') return;
+      activePlayer = 'noah';
+      currentRotation = 0;
+      renderAll();
+    });
+
+    spinBtn.addEventListener('click', spinWheel);
+    centerSpinBtn.addEventListener('click', spinWheel);
+
+    document.getElementById('saveActivePlayerBtn').addEventListener('click', savePickedAmount);
+    document.getElementById('spinAgainBtn').addEventListener('click', () => {
+      pickedAmount = null;
+      closeResultModal();
+    });
+
+    document.getElementById('soundToggleBtn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('soundIcon').textContent = soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+    });
+
+    // Export / Import Backup Listeners
+    document.getElementById('exportBackupBtn').addEventListener('click', exportBackupJson);
+
+    const importFileInput = document.getElementById('importFileInput');
+    document.getElementById('importBackupBtn').addEventListener('click', () => {
+      importFileInput.value = '';
+      importFileInput.click();
+    });
+
+    importFileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = validateAndParseBackup(String(reader.result || ''));
+        if (!result.ok) {
+          showToast(`⚠️ ${result.error}`);
+          return;
+        }
+        openImportConfirmModal(result.payload);
+      };
+      reader.onerror = () => {
+        showToast('⚠️ Hindi mabasa ang napiling file.');
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('cancelImportBtn').addEventListener('click', closeImportConfirmModal);
+    document.getElementById('confirmImportBtn').addEventListener('click', () => {
+      if (!pendingImportPayload) return;
+      state = {
+        luna: pendingImportPayload.luna,
+        noah: pendingImportPayload.noah
+      };
+      saveState();
+      saveBackupMeta(new Date().toISOString());
+      closeImportConfirmModal();
+      showToast('Na-restore na ang JSON backup nina Luna & Noah! ✅');
+      renderAll();
+    });
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (isSpinning) return;
+        currentRange = btn.dataset.range;
+        updateThemeAndControls();
+        drawWheel();
+      });
+    });
+
+    document.querySelectorAll('.hfilter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        historyFilter = btn.dataset.hfilter;
+        document.querySelectorAll('.hfilter-btn').forEach(b => {
+          b.className = 'hfilter-btn px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 transition';
+        });
+        btn.className = 'hfilter-btn px-2.5 py-1 rounded-lg bg-white text-slate-800 shadow-sm transition';
+        renderHistory();
+      });
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      resetModal.classList.remove('hidden');
+      resetModal.classList.add('flex');
+    });
+    document.getElementById('cancelResetBtn').addEventListener('click', () => {
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+    });
+    document.getElementById('resetActiveOnlyBtn').addEventListener('click', () => {
+      const name = activePlayer === 'luna' ? 'Luna' : 'Noah';
+      state[activePlayer] = [];
+      saveState();
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+      showToast(`Na-reset na ang wheel ni ${name}!`);
+      renderAll();
+    });
+    document.getElementById('confirmResetAllBtn').addEventListener('click', () => {
+      state = { luna: [], noah: [] };
+      saveState();
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+      showToast('Na-reset na ang parehong Luna & Noah pools!');
+      renderAll();
+    });
+
+    window.addEventListener('resize', resizeWheelCanvas);
+
+    // Initialize App
+    loadState();
+    loadBackupMeta();
+    renderAll();
+    resizeWheelCanvas();
+  </script>
+</body>
+</html>
